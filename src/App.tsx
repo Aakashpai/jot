@@ -77,7 +77,7 @@ export function App() {
       if (m.type === 'device') setDevice(m.device);
       else if (m.type === 'progress') setProgress({ loaded: m.loaded, total: m.total });
       else if (m.type === 'ready') { remember(READY_KEY, '1'); setModel('ready'); setProgress(null); }
-      else if (m.type === 'text') void update(m.id, { text: m.text || '(Nothing heard)', lang: m.lang, error: null });
+      else if (m.type === 'text') void update(m.id, { text: m.text || '(Nothing heard)', lang: m.lang, translated: m.translated, error: null });
       else if (m.type === 'sent') { sentWorker.current += m.bytes; onSent(); }
       else if (m.type === 'error') {
         if (m.id) void update(m.id, { error: m.message });
@@ -180,7 +180,7 @@ export function App() {
       <ul className="notes" data-testid="notes">
         {shown.map((n) => (
           <li key={n.id} className="card note" data-testid="note">
-            <div className="note-head"><span className="muted small">{fmtWhen(n.created)} · {fmtTime(n.seconds)}{n.lang && n.lang !== 'en' ? ` · ${langName(n.lang)}${english ? ' → English' : ''}` : ''}</span></div>
+            <div className="note-head"><span className="muted small">{fmtWhen(n.created)} · {fmtTime(n.seconds)}{n.lang && n.lang !== 'en' ? ` · ${langName(n.lang)}${n.translated ? ' → English' : ''}` : ''}</span></div>
             {n.error ? (
               <p className="error">Could not write this one down. <button className="link" onClick={() => void retry(n)}>Try again</button></p>
             ) : n.text == null ? (

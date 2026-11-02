@@ -16,7 +16,7 @@ export type FromWorker =
   | { type: 'device'; device: 'webgpu' | 'wasm' }
   | { type: 'progress'; loaded: number; total: number }
   | { type: 'ready' }
-  | { type: 'text'; id: string; text: string; lang: string }
+  | { type: 'text'; id: string; text: string; lang: string; translated: boolean }
   | { type: 'error'; id?: string; message: string }
   | { type: 'sent'; bytes: number };
 
@@ -73,8 +73,9 @@ self.addEventListener('message', (e: MessageEvent<ToWorker>) => {
       if (m.type === 'load') return post({ type: 'ready' });
       // translate: whatever was spoken (Hindi, a mix, English), the note comes out in English
       const lang = await spokenLanguage(run, m.pcm);
-      const out = await run(m.pcm, { chunk_length_s: 30, stride_length_s: 5, language: lang, task: m.english && lang !== 'en' ? 'translate' : 'transcribe', no_repeat_ngram_size: 4 }); // no 4-word loops
-      post({ type: 'text', id: m.id, lang, text: (Array.isArray(out) ? out[0]?.text ?? '' : out.text).trim() });
+      const translated = m.english && lang !== 'en';
+      const out = await run(m.pcm, { chunk_length_s: 30, stride_length_s: 5, language: lang, task: translated ? 'translate' : 'transcribe', no_repeat_ngram_size: 4 }); // no 4-word loops
+      post({ type: 'text', id: m.id, lang, translated, text: (Array.isArray(out) ? out[0]?.text ?? '' : out.text).trim() });
     } catch (err) {
       post({ type: 'error', id: m.type === 'transcribe' ? m.id : undefined, message: err instanceof Error ? err.message : String(err) });
     }

@@ -6,6 +6,7 @@ export interface Note {
   text: string | null; // null while it is being written down
   error?: string | null;
   lang?: string; // the spoken language Whisper heard, e.g. 'hi'
+  translated?: boolean; // written in English from another language
   audio: Blob | null;
 }
 
