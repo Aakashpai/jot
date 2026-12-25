@@ -17,6 +17,7 @@ const recall = (k: string) => { try { return localStorage.getItem(k); } catch { 
 
 const langName = (code: string) => { try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code; } catch { return code; } };
 const fmtBytes = (n: number) => (n < 1000 ? `${n} byte${n === 1 ? '' : 's'}` : n < 1e6 ? `${(n / 1e3).toFixed(1)} KB` : `${(n / 1e6).toFixed(0)} MB`);
+const tap = matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'; // a laptop has no tapping
 const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const fmtWhen = (ms: number) => {
   const d = new Date(ms);
@@ -55,6 +56,7 @@ export function App() {
   const [playing, setPlaying] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [err, setErr] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const sentWorker = useRef(0);
 
@@ -127,8 +129,11 @@ export function App() {
       const stop = await startRecording(setLevel);
       setElapsed(0);
       setRec({ stop, started: Date.now() });
-    } catch {
-      setErr('Jot needs the microphone. Allow it in your browser’s site settings, then tap record again.');
+    } catch (e) {
+      const blocked = e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+      setErr(blocked
+        ? 'The microphone is blocked for this site. Allow it from the address bar, then record again. Or use Audio file.'
+        : 'Could not start a microphone on this device. You can still use Audio file.');
     }
   };
   const retry = async (n: Note) => { await update(n.id, { error: null, text: null }); await transcribe(n); };
@@ -144,7 +149,7 @@ export function App() {
 
       {model !== 'ready' && (
         <section className="card intro">
-          <h1>Voice notes that never leave your phone</h1>
+          <h1>Voice notes that never leave this device</h1>
           <p className="muted">Speak, and Jot writes it down right here on this device: Hindi, English or a mix. No account, no server, no uploads.</p>
           {model === 'none' ? (
             <>
@@ -164,7 +169,7 @@ export function App() {
         <button className={`rec${rec ? ' on' : ''}`} style={{ '--level': level } as CSSProperties} disabled={model !== 'ready'} onClick={() => void toggleRecord()} aria-label={rec ? 'Stop and write it down' : 'Record a note'} data-testid="record">
           <Icon name={rec ? 'stop' : 'mic'} />
         </button>
-        <span className="rec-label">{rec ? fmtTime(elapsed) : model === 'ready' ? 'Tap to record' : 'Ready once the model is saved'}</span>
+        <span className="rec-label">{rec ? fmtTime(elapsed) : model === 'ready' ? `${tap} to record` : 'Ready once the model is saved'}</span>
         <div className="row">
           <button disabled={model !== 'ready' || !!rec} onClick={() => fileRef.current?.click()} data-testid="upload"><Icon name="upload" />Audio file</button>
           <input ref={fileRef} type="file" accept="audio/*,video/*,.opus,.ogg,.m4a" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void addNote(f); }} data-testid="file" />
@@ -184,26 +189,28 @@ export function App() {
             {n.error ? (
               <p className="error">Could not write this one down. <button className="link" onClick={() => void retry(n)}>Try again</button></p>
             ) : n.text == null ? (
-              <p className="muted pending"><span className="dot" /> Writing it down…</p>
+              <p className="muted pending"><span className="dot" /> Writing it down…{device === 'wasm' ? ' Without WebGPU this can take a minute.' : ''}</p>
             ) : (
               <p className="text">{n.text}</p>
             )}
             {playing === n.id && n.audio && <NoteAudio blob={n.audio} />}
             <div className="row actions">
               {n.audio && <button className="ghost" onClick={() => setPlaying(playing === n.id ? null : n.id)}><Icon name="play" />{playing === n.id ? 'Hide' : 'Play'}</button>}
-              {n.text && <button className="ghost" onClick={() => void navigator.clipboard?.writeText(n.text!)}><Icon name="copy" />Copy</button>}
+              {n.text && <button className="ghost" onClick={() => void navigator.clipboard?.writeText(n.text!).then(() => { setCopied(n.id); window.setTimeout(() => setCopied((c) => (c === n.id ? null : c)), 1500); })}><Icon name="copy" />{copied === n.id ? 'Copied' : 'Copy'}</button>}
               {n.text && 'share' in navigator && <button className="ghost" onClick={() => void navigator.share({ text: n.text! }).catch(() => undefined)}><Icon name="share" />Share</button>}
               <button className="ghost danger" onClick={() => { if (window.confirm('Delete this note? It is only stored on this device.')) void deleteNote(n.id).then(refresh); }} aria-label="Delete note"><Icon name="trash" /></button>
             </div>
           </li>
         ))}
       </ul>
+      {model === 'ready' && notes.length === 0 && <p className="muted center">No notes yet. Record one, or pick an audio file.</p>}
       {notes.length > 0 && shown.length === 0 && <p className="muted center">No note mentions “{query}”.</p>}
 
       <footer className="foot small muted">
         <p><strong>{fmtBytes(sent)} of your data sent.</strong> Jot counts every upload this page makes and shows it at the top. The only network use is downloading the speech model; your recordings and notes stay in this browser.</p>
-        {device && <p>Running on this device’s {device === 'webgpu' ? 'graphics chip (WebGPU)' : 'processor (no WebGPU here, so a little slower)'}. Try airplane mode: it still works.</p>}
+        {device && <p>Running on this device’s {device === 'webgpu' ? 'graphics chip (WebGPU)' : 'processor (no WebGPU in this browser, so slower)'}. Try airplane mode: it still works.</p>}
         {iPhone && <p>On iPhone, add Jot to the Home Screen (Share → Add to Home Screen) so your notes and the model stay saved.</p>}
+        <p>Whisper small, running in your browser. Built by <a href="https://aakashpai.com">Aakash Pai</a>.</p>
       </footer>
     </div>
   );

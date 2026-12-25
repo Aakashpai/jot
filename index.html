@@ -4,16 +4,25 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="Private voice notes. Speech to text runs entirely on your device; nothing is ever uploaded." />
-    <meta name="theme-color" content="#0b0c0f" />
+    <meta name="theme-color" content="#0b0c0f" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Jot" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="canonical" href="https://jot.aakashpai.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://jot.aakashpai.com/" />
+    <meta property="og:title" content="Jot · private voice notes" />
+    <meta property="og:description" content="Private voice notes. Speech to text runs entirely on your device; nothing is ever uploaded." />
+    <meta property="og:image" content="https://jot.aakashpai.com/icon-512.png" />
+    <meta name="twitter:card" content="summary" />
     <title>Jot · private voice notes</title>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>Jot needs JavaScript: the speech model runs in this page.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

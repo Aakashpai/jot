@@ -92,6 +92,7 @@ input { font: inherit; color: var(--text); background: var(--surface); border: 1
 .seg button { height: 30px; border: 0; background: transparent; color: var(--text-2); font-size: 13px; }
 .seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
 .recorder .row { justify-content: center; }
+.recorder .error { text-align: center; }
 
 /* ---------- notes ---------- */
 .notes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
@@ -107,3 +108,4 @@ input { font: inherit; color: var(--text); background: var(--surface); border: 1
 .foot { border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4); }
 .foot p { margin: 0 0 var(--space-2); }
 .foot strong { color: var(--ok); }
+.foot a { color: inherit; }
